@@ -1,0 +1,25 @@
+name: Test and check wheel
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  test:
+    strategy:
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+        python: ["3.10", "3.13", "3.14"]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - run: python -m unittest discover -s tests -v
+      - run: python demo.py
+      - run: python -m pip wheel . --no-deps -w dist
+      - run: python -m wheelpair wheelpair dist --strict
+      - run: python -m pip install --no-index --find-links dist wheelpair
+      - run: wheelpair --version
+        working-directory: tests

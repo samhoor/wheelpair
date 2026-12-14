@@ -1,0 +1,23 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "wheelpair"
+dynamic = ["version"]
+description = "Catch missing package files across Python wheels before publishing."
+readme = "README.md"
+requires-python = ">=3.10"
+license = "MIT"
+license-files = ["LICENSE"]
+dependencies = []
+keywords = ["wheel", "sdist", "packaging", "ci"]
+
+[project.scripts]
+wheelpair = "wheelpair.cli:main"
+
+[tool.setuptools]
+packages = ["wheelpair"]
+
+[tool.setuptools.dynamic]
+version = {attr = "wheelpair.cli.__version__"}
