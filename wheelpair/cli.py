@@ -16,7 +16,7 @@ __version__ = "0.1.0"
 
 def member_path(name: str) -> str:
     """Keep archive names case-sensitive on every host."""
-    if "\\" in name or any(part in ("", ".", "..") for part in name.split("/")):
+    if "\x00" in name or "\\" in name or any(part in ("", ".", "..") for part in name.split("/")):
         raise ValueError(f"ambiguous archive name {name!r}")
     return name
 
@@ -25,7 +25,8 @@ def wheel_paths(path: Path) -> set[str]:
     if path.suffix.lower() != ".whl":
         raise ValueError(f"expected a .whl file: {path}")
     with zipfile.ZipFile(path) as archive:
-        names = [member_path(i.filename) for i in archive.infolist() if not i.is_dir()]
+        # ZipInfo.filename normalizes backslashes on Windows. Inspect the stored name.
+        names = [member_path(i.orig_filename) for i in archive.infolist() if not i.is_dir()]
     markers = [n for n in names if n.count("/") == 1 and n.endswith(".dist-info/WHEEL")]
     if len(markers) != 1:
         raise ValueError(f"{path}: expected one .dist-info/WHEEL entry")

@@ -129,8 +129,18 @@ class TestCLI(unittest.TestCase):
         self.check(2, self.pkg, self.wheel("acorn-1.data/purelib/acorn/__init__.py"))
 
     def test_invalid_names(self):
-        for name in ("../item", "acorn//item", "/acorn/item", "acorn\\item"):
+        for name in ("../item", "acorn//item", "/acorn/item"):
             self.check(2, self.pkg, self.wheel(name))
+
+    def test_raw_archive_names_are_checked_before_host_normalization(self):
+        # Force identical members on every host, even where zipfile rewrites separators.
+        for separator in (b"\\", b"\x00"):
+            with self.subTest(separator=separator):
+                wheel = self.wheel("acorn@item")
+                raw = wheel.read_bytes()
+                self.assertEqual(raw.count(b"acorn@item"), 2)
+                wheel.write_bytes(raw.replace(b"acorn@item", b"acorn" + separator + b"item"))
+                self.assertIn("ambiguous archive name", self.check(2, self.pkg, wheel))
 
     def test_broken_input_no_partial_json(self):
         bad = self.dist / "bad.whl"
